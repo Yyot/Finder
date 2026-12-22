@@ -242,7 +242,7 @@ public class entityDropdown extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), darkGray);
 
         String shown = selectedName != null ? selectedName : this.getMessage().getString();
@@ -252,8 +252,6 @@ public class entityDropdown extends AbstractWidget {
         if (!isDropdownOpen || filtered.isEmpty()) return;
 
         recalculateDimensions();
-        double mouseX = client.mouseHandler.getScaledXPos(client.getWindow());
-        double mouseY = client.mouseHandler.getScaledYPos(client.getWindow());
 
         context.fill(tableX, tableY, tableX + tableWidth, tableY + tableHeight, darkGray);
 
