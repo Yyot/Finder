@@ -155,7 +155,7 @@ public class entityScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) {
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.centeredText(this.font, Component.literal("Entity Finder"), this.width / 2, 8, 0xFFFFFFFF);
         context.text(this.font, "Active searches:", this.width / 2 - 100, 212, 0xFFFFFFFF);
 
@@ -167,11 +167,11 @@ public class entityScreen extends Screen {
             y += 22;
             if (y > this.height - 50) break;
         }
-        super.extractRenderState(context);
+        super.extractRenderState(context, mouseX, mouseY, delta);
 
         // drawn last so the open list sits on top of the other widgets
         if (typeDropdown != null) {
-            typeDropdown.extractRenderState(context);
+            typeDropdown.extractWidgetRenderState(context, mouseX, mouseY, delta);
             double mouseY = Minecraft.getInstance().mouseHandler.getScaledYPos(Minecraft.getInstance().getWindow());
             typeDropdown.handleMouseDrag(mouseY);
         }
