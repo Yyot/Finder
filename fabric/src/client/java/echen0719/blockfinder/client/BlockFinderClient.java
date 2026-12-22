@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
 import echen0719.blockfinder.screens.HUDInfo;
 import echen0719.blockfinder.screens.menuScreen;
+import echen0719.blockfinder.screens.entityScreen;
 import echen0719.blockfinder.screens.blockConfig;
 
 public class BlockFinderClient implements ClientModInitializer {
@@ -93,14 +94,20 @@ public class BlockFinderClient implements ClientModInitializer {
 
 		// runs every tick or 20x/s
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (disabled) return;
+            // Entity Finder only inspects entities already loaded by the client.
+            // Keep it available in multiplayer while block scanning remains opt-in.
+            EntityScanner.tick();
 
-			while (scanKey.consumeClick()) {
-				mainScreen = new menuScreen();
-				client.setScreenAndShow(mainScreen);
-			}
+            while (scanKey.consumeClick()) {
+                if (disabled) {
+                    client.setScreenAndShow(new entityScreen(null));
+                } else {
+                    mainScreen = new menuScreen();
+                    client.setScreenAndShow(mainScreen);
+                }
+            }
 
-			EntityScanner.tick();
+            if (disabled) return;
 
 			if (BlockScanner.autoRescan && BlockScanner.autoRescanReady && client.player != null &&
 			!BlockScanner.isScanning && BlockScanner.lastPlayerCenter != null) {
@@ -137,9 +144,10 @@ public class BlockFinderClient implements ClientModInitializer {
 				pipelineRegistered = true;
 			}
 
-			if (disabled || client.level == null || client.player == null) return;
+			if (client.level == null || client.player == null) return;
 
-			if (BlockScanner.foundBlocks != null) {
+            // Block scanning is still gated on multiplayer; entity rendering is not.
+			if (!disabled && BlockScanner.foundBlocks != null) {
 				int renderDistance = client.options.getEffectiveRenderDistance();
 
 				BlockPos playerPos = client.player.blockPosition();
