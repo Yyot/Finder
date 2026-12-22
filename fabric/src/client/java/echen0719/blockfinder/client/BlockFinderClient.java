@@ -98,12 +98,10 @@ public class BlockFinderClient implements ClientModInitializer {
             EntityScanner.tick();
 
             while (scanKey.consumeClick()) {
-                if (disabled) {
-                    client.setScreenAndShow(new entityScreen(null));
-                } else {
-                    mainScreen = new menuScreen();
-                    client.setScreenAndShow(mainScreen);
-                }
+                // Always open the main Block Finder menu. Multiplayer restrictions
+                // should disable block scanning, not replace the menu with Entity Finder.
+                mainScreen = new menuScreen();
+                client.setScreenAndShow(mainScreen);
             }
 
             if (disabled) return;
