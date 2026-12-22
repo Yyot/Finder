@@ -47,7 +47,9 @@ public class BlockScanner {
     private static final java.util.Set<Block> activeScans = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static void onBlockUpdate(BlockPos position, BlockState newState) {
-        if (newState == null) return;
+        // Defense in depth: never collect or update block results on a multiplayer server
+        // unless the explicit local allow_multiplayer.txt opt-in is active.
+        if (ClientHooks.isBlockScanningDisabled() || newState == null) return;
         Block newBlock = newState.getBlock();
 
         // if new state of block is true, remove that
@@ -93,6 +95,14 @@ public class BlockScanner {
     }
 
     public static void scan(int blockRadius, Block targetBlock, int minY, int maxY) {
+        // Enforce the multiplayer restriction at the scanner boundary, not only in the UI.
+        // This prevents future callers, stale UI callbacks, and auto-rescan paths from bypassing it.
+        if (ClientHooks.isBlockScanningDisabled()) {
+            foundBlocks.clear();
+            autoRescanReady = false;
+            return;
+        }
+
         if (client.level == null || client.player == null || activeScans.contains(targetBlock)) {
             System.out.print("Ended the scan or block has already been scanned!");
             return;
