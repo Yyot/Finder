@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.Identifier;
 
 import echen0719.blockfinder.client.BlockDrawer;
+import echen0719.blockfinder.client.BlockFinderClient;
 import echen0719.blockfinder.client.BlockScanner;
 import echen0719.blockfinder.client.ClientHooks;
 import echen0719.blockfinder.client.EntityScanner; // to support fabric/neoforge
@@ -174,6 +175,14 @@ public class menuScreen extends Screen {
                     onClose();
                     ClientHooks.showHUD();
                 }
+                return;
+            }
+
+            // The menu remains available on multiplayer servers, but block scanning
+            // is still opt-in. Entity searches are handled separately and remain usable.
+            if (BlockFinderClient.disabled) {
+                HUDInfo.errorMessage = "Block scanning is disabled on this multiplayer server. Use Add Entities to track loaded entities.";
+                ClientHooks.showHUD();
                 return;
             }
 
