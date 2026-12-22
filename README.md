@@ -1,11 +1,10 @@
-> **Unofficial modified build (1.3.2.nc).** Based on Block Finder (No Cheats) by echen0719, licensed CC BY-NC-SA 4.0.
-> Changes: added entity tracking (Entities button in the menu), and fixed the "Can't use a closed render pass" crash on 26.4
-> by drawing in `AFTER_RENDER_PASS` with its own render pass. Entity Finder is available on multiplayer servers by default and only tracks entities already loaded by the client. Block scanning remains disabled in multiplayer by default; create an empty `blockfinder/allow_multiplayer.txt` in the game folder to enable block scanning only on servers where you have permission.
+> **Unofficial modified Fabric 26.3 build (1.3.2.nc-mc26.3).** Based on Block Finder (No Cheats) by echen0719, licensed CC BY-NC-SA 4.0.
+> Changes: added entity tracking (Entities button in the menu) and multiplayer Entity Finder support. Entity Finder is available on multiplayer servers by default and only tracks entities already loaded by the client. Block scanning remains disabled in multiplayer by default; create an empty `blockfinder/allow_multiplayer.txt` in the game folder to enable block scanning only on servers where you have permission.
 > Original: https://github.com/echen0719/block-finder
 
 ## Downloads
 
-For installable builds, use the [GitHub Releases page](https://github.com/Yyot/Finder/releases) and download the individual Fabric JAR asset. Do not use the temporary GitHub Actions artifact ZIP as the normal player download. Each release includes `SHA256SUMS` so the downloaded JAR can be checked for integrity.
+For installable builds, use the [GitHub Releases page](https://github.com/Yyot/Finder/releases) and choose the asset marked `26.3` and download the individual Fabric JAR asset. Do not use the temporary GitHub Actions artifact ZIP as the normal player download. Each release includes `SHA256SUMS` so the downloaded JAR can be checked for integrity.
 
 ## Overview
 
