@@ -2,29 +2,26 @@ package echen0719.blockfinder.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DynamicGpuData;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -43,23 +40,13 @@ public class BlockDrawer {
     private static Minecraft client = Minecraft.getInstance();
 
     private static final RenderPipeline seeThroughLines = RenderPipeline.builder(
-        RenderPipelines.GLOBALS_SNIPPET).
+        RenderPipelines.LINES_SNIPPET).
         withLocation(Identifier.fromNamespaceAndPath("blockfinder", "pipeline/see_through_lines")).
-        withVertexShader(Identifier.withDefaultNamespace("core/rendertype_lines")).
-        withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_lines")).
         withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH).
-        withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).
+        withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)). // needed for 26.3?
         withCull(false).withPrimitiveTopology(PrimitiveTopology.LINES).
-        withBindGroupLayout(BindGroupLayouts.PROJECTION). // necessary to prevent no bind group error
-        withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS).
-        withBindGroupLayout(BindGroupLayouts.FOG).
-        withBindGroupLayout(BindGroupLayouts.GLOBALS).
         withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)
     ).build();
-
-    private static final RenderPassLayout renderPassLayout = RenderPassLayout.simple(
-        "blockfinder_render_pass", GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT
-    );
 
     public static RenderPipeline getSeeThroughLinesPipeline() {
         return seeThroughLines;
@@ -171,7 +158,7 @@ public class BlockDrawer {
         var depthTextureView = client.gameRenderer.mainRenderTarget().getDepthTextureView();
 
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() ->
-        "blockfinder_outline", renderPassLayout, colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
+        "blockfinder_outline", colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
             drawOutline(matrices, renderPass, positions, color);
         }
         catch (Exception e) {
@@ -197,7 +184,7 @@ public class BlockDrawer {
 
             renderPass.setVertexBuffer(0, vertexBuffer.slice());
             renderPass.setIndexBuffer(indices.getBuffer(indexCount), indices.type());
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines, renderPassLayout.subpass(0)));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines));
 
             for (BlockPos position : positions) {
                 modelViewStack.pushMatrix();
@@ -229,7 +216,7 @@ public class BlockDrawer {
         var depthTextureView = client.gameRenderer.mainRenderTarget().getDepthTextureView();
 
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() ->
-        "blockfinder_tracers", renderPassLayout, colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
+        "blockfinder_tracers", colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
             drawTracerLines(matrices, renderPass, positions, color);
         }
         catch (Exception e) {
@@ -258,7 +245,7 @@ public class BlockDrawer {
             
             renderPass.setVertexBuffer(0, tracerVertexBuffer.slice());
             renderPass.setIndexBuffer(indices.getBuffer(tracerIndexCount), indices.type());
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines, renderPassLayout.subpass(0)));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines));
             
             for (BlockPos position : positions) {
                 Vec3 targetPosition = Vec3.atCenterOf(position); // get center of block
@@ -293,138 +280,84 @@ public class BlockDrawer {
     }
 
 
-    // ---- Entities (added: unofficial extension) ----
-
     public static void drawEntityOutlines(List<Entity> entities, Object[] color) {
+        if (client.level == null || entities == null || entities.isEmpty()) return;
         var colorTextureView = client.gameRenderer.mainRenderTarget().getColorTextureView();
         var depthTextureView = client.gameRenderer.mainRenderTarget().getDepthTextureView();
-
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() ->
-        "blockfinder_entity_outline", renderPassLayout, colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
+                "blockfinder_entity_outline", colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
             drawEntityOutlines(renderPass, entities, color);
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public static void drawEntityOutlines(RenderPass renderPass, List<Entity> entities, Object[] color) {
+    private static void drawEntityOutlines(RenderPass renderPass, List<Entity> entities, Object[] color) {
         if (client.level == null || entities == null || entities.isEmpty()) return;
-
         int colorKey = getColor(color);
-        if (!vertexBufferCache.containsKey(colorKey)) {
-            initBuffer(color);
-        }
-
+        if (!vertexBufferCache.containsKey(colorKey)) initBuffer(color);
         GpuBuffer vertexBuffer = vertexBufferCache.get(colorKey);
         int indexCount = indexCountCache.get(colorKey);
-
         Vec3 cameraPosition = client.gameRenderer.mainCamera().position();
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
-
         RenderSystem.bindDefaultUniforms(renderPass);
-
         renderPass.setVertexBuffer(0, vertexBuffer.slice());
         renderPass.setIndexBuffer(indices.getBuffer(indexCount), indices.type());
-        renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines, renderPassLayout.subpass(0)));
-
+        renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines));
         for (Entity entity : entities) {
             if (entity == client.player) continue;
             AABB box = entity.getBoundingBox();
-
             modelViewStack.pushMatrix();
-            modelViewStack.translate(
-                (float)(box.minX - cameraPosition.x),
-                (float)(box.minY - cameraPosition.y),
-                (float)(box.minZ - cameraPosition.z)
-            );
-            modelViewStack.scale(
-                (float)(box.maxX - box.minX),
-                (float)(box.maxY - box.minY),
-                (float)(box.maxZ - box.minZ)
-            ); // the cached outline is a unit cube, so stretch it to the hitbox
-
+            modelViewStack.translate((float)(box.minX - cameraPosition.x), (float)(box.minY - cameraPosition.y), (float)(box.minZ - cameraPosition.z));
+            modelViewStack.scale((float)(box.maxX - box.minX), (float)(box.maxY - box.minY), (float)(box.maxZ - box.minZ));
             Matrix4f matrix = new Matrix4f(modelViewStack);
             modelViewStack.popMatrix();
-
-            GpuBufferSlice[] gpubufferslice = RenderSystem.getDynamicUniforms().writeTransforms(
-                new DynamicGpuData.Transform(
-                    matrix,
-                    new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
-                    new Vector3f(),
-                    new Matrix4f()
-                )
-            );
-
-            renderPass.setUniform("DynamicTransforms", gpubufferslice[0]);
+            GpuBufferSlice[] transforms = RenderSystem.getDynamicUniforms().writeTransforms(
+                    new DynamicGpuData.Transform(matrix, new Vector4f(1F, 1F, 1F, 1F), new Vector3f(), new Matrix4f()));
+            renderPass.setUniform("DynamicTransforms", transforms[0]);
             renderPass.drawIndexed(indexCount, 1, 0, 0, 0);
         }
     }
 
     public static void drawEntityTracers(List<Entity> entities, Object[] color) {
+        if (client.level == null || client.player == null || entities == null || entities.isEmpty()) return;
         var colorTextureView = client.gameRenderer.mainRenderTarget().getColorTextureView();
         var depthTextureView = client.gameRenderer.mainRenderTarget().getDepthTextureView();
-
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() ->
-        "blockfinder_entity_tracers", renderPassLayout, colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
+                "blockfinder_entity_tracers", colorTextureView, Optional.empty(), depthTextureView, OptionalDouble.empty())) {
             drawEntityTracers(renderPass, entities, color);
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public static void drawEntityTracers(RenderPass renderPass, List<Entity> entities, Object[] color) {
+    private static void drawEntityTracers(RenderPass renderPass, List<Entity> entities, Object[] color) {
         if (client.level == null || client.player == null || entities == null || entities.isEmpty()) return;
-
         int colorKey = getColor(color);
-        if (!tracerVertexBufferCache.containsKey(colorKey)) {
-            initBuffer(color);
-        }
-
+        if (!tracerVertexBufferCache.containsKey(colorKey)) initBuffer(color);
         GpuBuffer tracerVertexBuffer = tracerVertexBufferCache.get(colorKey);
         int tracerIndexCount = tracerIndexCountCache.get(colorKey);
-
         Vec3 cameraPosition = client.gameRenderer.mainCamera().position();
-        Vec3 cameraAngles = client.player.getLookAngle();
-        Vec3 startPosition = cameraPosition.add(cameraAngles.scale(0.25)); // slightly in front
-
+        Vec3 startPosition = cameraPosition.add(client.player.getLookAngle().scale(0.25));
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
-
         RenderSystem.bindDefaultUniforms(renderPass);
-
         renderPass.setVertexBuffer(0, tracerVertexBuffer.slice());
         renderPass.setIndexBuffer(indices.getBuffer(tracerIndexCount), indices.type());
-        renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines, renderPassLayout.subpass(0)));
-
+        renderPass.setPipeline(RenderSystem.getCompiledPipeline(seeThroughLines));
         for (Entity entity : entities) {
             if (entity == client.player) continue;
-            Vec3 targetPosition = entity.getBoundingBox().getCenter();
-
-            float dx = (float)(targetPosition.x - startPosition.x);
-            float dy = (float)(targetPosition.y - startPosition.y);
-            float dz = (float)(targetPosition.z - startPosition.z);
-
+            Vec3 target = entity.getBoundingBox().getCenter();
+            float dx = (float)(target.x - startPosition.x);
+            float dy = (float)(target.y - startPosition.y);
+            float dz = (float)(target.z - startPosition.z);
             modelViewStack.pushMatrix();
-            modelViewStack.translate(
-                (float)(startPosition.x - cameraPosition.x),
-                (float)(startPosition.y - cameraPosition.y),
-                (float)(startPosition.z - cameraPosition.z)
-            );
+            modelViewStack.translate((float)(startPosition.x - cameraPosition.x), (float)(startPosition.y - cameraPosition.y), (float)(startPosition.z - cameraPosition.z));
             modelViewStack.scale(dx, dy, dz);
-
             Matrix4f matrix = new Matrix4f(modelViewStack);
             modelViewStack.popMatrix();
-
-            GpuBufferSlice[] gpubufferslice = RenderSystem.getDynamicUniforms().writeTransforms(
-                new DynamicGpuData.Transform(
-                    matrix,
-                    new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
-                    new Vector3f(),
-                    new Matrix4f()
-                )
-            );
-            renderPass.setUniform("DynamicTransforms", gpubufferslice[0]);
+            GpuBufferSlice[] transforms = RenderSystem.getDynamicUniforms().writeTransforms(
+                    new DynamicGpuData.Transform(matrix, new Vector4f(1F, 1F, 1F, 1F), new Vector3f(), new Matrix4f()));
+            renderPass.setUniform("DynamicTransforms", transforms[0]);
             renderPass.drawIndexed(tracerIndexCount, 1, 0, 0, 0);
         }
     }
