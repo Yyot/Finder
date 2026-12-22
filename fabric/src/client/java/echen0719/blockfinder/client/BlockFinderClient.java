@@ -74,7 +74,7 @@ public class BlockFinderClient implements ClientModInitializer {
 
             // so ugly but whatever
             if (client.player != null) {
-                client.player.sendSystemMessage(Component.literal("Block Finder is disabled on multiplayer servers. If this is your own server, create an empty file named allow_multiplayer.txt in the blockfinder folder (inside your game folder) and rejoin. \n"));
+                client.player.sendSystemMessage(Component.literal("Block scanning is disabled on multiplayer by default. Entity Finder remains available: press V to track nearby entities already loaded by your client. If this is your own server and you want to enable block scanning too, create an empty file named allow_multiplayer.txt in the blockfinder folder and rejoin. \n"));
                 client.player.sendSystemMessage(Component.literal("Cheats: \n").append(Component.literal("https://www.curseforge.com/minecraft/mc-mods/block-locator/files/all").
                     withStyle(style ->
                         style.withColor(net.minecraft.ChatFormatting.BLUE).
