@@ -4,6 +4,12 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
+		// Use Google's Maven Central mirror first to avoid transient Maven Central
+		// rate limits (HTTP 429) when resolving transitive plugin dependencies.
+		maven {
+			name = 'GoogleMavenCentralMirror'
+			url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
