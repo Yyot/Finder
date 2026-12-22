@@ -637,10 +637,7 @@ public class menuScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) {
-        Minecraft client = Minecraft.getInstance();
-        int mouseX = (int) client.mouseHandler.getScaledXPos(client.getWindow());
-        int mouseY = (int) client.mouseHandler.getScaledYPos(client.getWindow());
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
 
         context.centeredText(this.font, Component.literal("Block Finder"), this.width / 2, 10, white);
 
@@ -667,25 +664,25 @@ public class menuScreen extends Screen {
         maxYBox.setVisible(usingSubmenu);
 
         if (drawLinesCheckbox != null) {
-            drawLinesCheckbox.setVisible(usingSubmenu);
+            drawLinesCheckbox.visible = usingSubmenu;
         }
 
         // these are hidden when submenu opens
         if (submitButton != null) {
-            submitButton.setVisible(!usingSubmenu);
+            submitButton.visible = !usingSubmenu;
         }
         if (clearButton != null) {
-            clearButton.setVisible(!usingSubmenu);
+            clearButton.visible = !usingSubmenu;
         }
 
         renderSubmenu(context);
 
         if (blockDropdown != null) {
-            blockDropdown.extractRenderState(context);
+            blockDropdown.extractWidgetRenderState(context, mouseX, mouseY, delta);
         }
 
         blockDropdown.handleMouseDrag(mouseY);
 
-        super.extractRenderState(context);
+        super.extractRenderState(context, mouseX, mouseY, delta);
     }
 }
