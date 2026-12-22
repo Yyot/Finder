@@ -172,7 +172,6 @@ public class entityScreen extends Screen {
         // drawn last so the open list sits on top of the other widgets
         if (typeDropdown != null) {
             typeDropdown.extractWidgetRenderState(context, mouseX, mouseY, delta);
-            double mouseY = Minecraft.getInstance().mouseHandler.getScaledYPos(Minecraft.getInstance().getWindow());
             typeDropdown.handleMouseDrag(mouseY);
         }
     }
