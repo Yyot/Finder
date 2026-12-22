@@ -1,5 +1,23 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: ["**"]
+    tags:
+      - "finder-v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (leave blank to use finder-build-<run number>)"
+        required: false
+        type: string
+      prerelease:
+        description: "Publish as a prerelease"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -21,3 +39,44 @@ jobs:
         with:
           name: Artifacts
           path: fabric/build/libs/
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/finder-v') || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build release jar
+        run: ./gradlew :fabric:build
+      - name: prepare release files and SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          mapfile -t jars < <(find fabric/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' | sort)
+          if [ "${#jars[@]}" -ne 1 ]; then
+            printf 'Expected exactly one distributable Fabric JAR; found %s\n' "${#jars[@]}" >&2
+            printf '%s\n' "${jars[@]}" >&2
+            exit 1
+          fi
+          cp "${jars[0]}" release/
+          (cd release && sha256sum *.jar > SHA256SUMS)
+      - name: publish direct GitHub Release download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Finder multiplayer build ${{ github.event.inputs.release_tag || github.ref_name }}
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || startsWith(github.ref, 'refs/tags/') }}
+          files: |
+            release/*.jar
+            release/SHA256SUMS
+          generate_release_notes: true
