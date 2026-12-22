@@ -6,6 +6,11 @@ subprojects {
     apply plugin: "java"
 
     repositories {
+        // Prefer the mirror to reduce failures when Maven Central rate-limits CI.
+        maven {
+            name = 'GoogleMavenCentralMirror'
+            url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        }
         mavenCentral()
     }
 }
