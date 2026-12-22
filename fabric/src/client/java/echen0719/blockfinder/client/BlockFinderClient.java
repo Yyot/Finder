@@ -8,9 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.resources.Identifier;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.io.File;
 import java.net.URI;
@@ -136,7 +135,7 @@ public class BlockFinderClient implements ClientModInitializer {
 		});
 
 		// the main pass is already closed when this runs, so we open our own pass instead of reusing context.renderPass()
-		LevelRenderEvents.AFTER_RENDER_PASS.register(context -> { // runs every frame
+		LevelRenderEvents.END_MAIN.register(context -> { // runs every frame
 			Minecraft client = Minecraft.getInstance();
 
 			if (!pipelineRegistered) {
@@ -172,10 +171,10 @@ public class BlockFinderClient implements ClientModInitializer {
 					} // prevents ConcurrentModificationException
 
 					if (!visiblePositions.isEmpty()) {
-						BlockDrawer.drawOutline(new PoseStack(), visiblePositions, config.color);
+						BlockDrawer.drawOutline(context.poseStack(), visiblePositions, config.color);
 
 						if (config.drawTracer) {
-							BlockDrawer.drawTracerLines(new PoseStack(), visiblePositions, config.color);
+							BlockDrawer.drawTracerLines(context.poseStack(), visiblePositions, config.color);
 						}
 					}
 				}
@@ -223,7 +222,7 @@ public class BlockFinderClient implements ClientModInitializer {
 	public static void showHUD() {
 		if (!hudRegistered) {
 			HudElementRegistry.addLast(
-				Identifier.fromNamespaceAndPath("blockfinder", "hud_info"), context -> {
+				Identifier.fromNamespaceAndPath("blockfinder", "hud_info"), (context, deltaTracker) -> {
 					HUDInfo.render(context, menuScreen.getActivePool());
 				}
 			);
