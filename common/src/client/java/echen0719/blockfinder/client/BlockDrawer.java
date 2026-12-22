@@ -2,6 +2,7 @@ package echen0719.blockfinder.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DynamicGpuData;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
