@@ -3,7 +3,7 @@
 	"id": "block_finder",
 	"version": "${version}",
 	"name": "Block Finder",
-	"description": "Find blocks and entities in a singleplayer world. Unofficial modified build: adds entity tracking and fixes the closed render pass crash on 26.4. Based on Block Finder by echen0719 (CC BY-NC-SA 4.0).",
+	"description": "Fabric 26.4.1 build. Find blocks and entities; includes the unofficial Entity Finder extension. Based on Block Finder by echen0719 (CC BY-NC-SA 4.0).",
 	"authors": [
 		"echen0719"
 	],
@@ -31,7 +31,7 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.0",
-		"minecraft": "~26.4",
+		"minecraft": "26.4.1",
 		"java": ">=25",
 		"fabric-api": "*"
 	},
