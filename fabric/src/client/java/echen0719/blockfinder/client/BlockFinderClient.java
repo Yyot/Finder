@@ -45,6 +45,7 @@ public class BlockFinderClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientHooks.setShowHUD(BlockFinderClient::showHUD);
+        ClientHooks.setBlockScanningDisabled(() -> disabled);
 		File gameDir = Minecraft.getInstance().gameDirectory;
         File folder = new File(gameDir, "blockfinder");
 
@@ -153,7 +154,7 @@ public class BlockFinderClient implements ClientModInitializer {
 
 				for (blockConfig config : menuScreen.getActivePool()) {
 					List<BlockPos> positions = BlockScanner.foundBlocks.get(config.block);
-        			if (positions == null) continue;
+        			if (positions == null || !config.renderEnabled) continue;
 
 					List<BlockPos> visiblePositions = new ArrayList<>();
 					synchronized (positions) {
