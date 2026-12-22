@@ -63,10 +63,12 @@ public class BlockFinderClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             EntityScanner.clearAll();
             // multiplayer only works if you create blockfinder/allow_multiplayer.txt yourself (off by default)
-            boolean multiplayerAllowed = new File(client.gameDirectory, "blockfinder/allow_multiplayer.txt").exists();
+            boolean multiplayerAllowed = BuildConfig.MULTIPLAYER_BLOCK_SCANNING || new File(client.gameDirectory, "blockfinder/allow_multiplayer.txt").exists();
             disabled = !client.hasSingleplayerServer() && !multiplayerAllowed;
             if (!disabled) {
-                if (!client.hasSingleplayerServer() && client.player != null) {
+                if (!client.hasSingleplayerServer() && client.player != null && BuildConfig.MULTIPLAYER_BLOCK_SCANNING) {
+                    client.player.sendSystemMessage(Component.literal("Block Finder: multiplayer block scanning is enabled in this CurseForge build. Only use it on servers that allow it."));
+                } else if (!client.hasSingleplayerServer() && client.player != null) {
                     client.player.sendSystemMessage(Component.literal("Block Finder: multiplayer mode is ON (allow_multiplayer.txt found). Only use it on servers that allow it."));
                 }
                 return;
