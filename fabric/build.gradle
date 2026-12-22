@@ -7,8 +7,22 @@ version = project.mod_version
 group = project.maven_group
 
 base {
-    archivesName = "block-finder-fabric-26.3"
+    archivesName = "block-finder-fabric-26.3-multiplayer"
 }
+
+// Generate a compile-time build flag for the CurseForge multiplayer variant.
+def multiplayerBlockScanning = providers.gradleProperty("blockfinder.multiplayer").map { it.toBoolean() }.getOrElse(false)
+def generatedBuildConfigDir = layout.buildDirectory.dir("generated/sources/buildConfig/client")
+sourceSets.client.java.srcDir(generatedBuildConfigDir)
+tasks.register("generateClientBuildConfig") {
+    outputs.dir(generatedBuildConfigDir)
+    doLast {
+        def output = generatedBuildConfigDir.get().file("echen0719/blockfinder/client/BuildConfig.java").asFile
+        output.parentFile.mkdirs()
+        output.text = """package echen0719.blockfinder.client;\n\npublic final class BuildConfig {\n    public static final boolean MULTIPLAYER_BLOCK_SCANNING = ${multiplayerBlockScanning};\n    private BuildConfig() {}\n}\n"""
+    }
+}
+tasks.named("compileClientJava").configure { dependsOn("generateClientBuildConfig") }
 
 repositories {
 	// Add repositories to retrieve artifacts from in here.
