@@ -2,7 +2,6 @@ package echen0719.blockfinder.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DynamicGpuData;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -40,8 +39,7 @@ import org.joml.Vector4f;
 public class BlockDrawer {
     private static Minecraft client = Minecraft.getInstance();
 
-    private static final RenderPipeline seeThroughLines = RenderPipeline.builder(
-        RenderPipelines.GLOBALS_SNIPPET).
+    private static final RenderPipeline seeThroughLines = RenderPipeline.builder().
         withLocation(Identifier.fromNamespaceAndPath("blockfinder", "pipeline/see_through_lines")).
         withVertexShader(Identifier.withDefaultNamespace("core/rendertype_lines")).
         withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_lines")).
