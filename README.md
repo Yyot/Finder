@@ -4,7 +4,7 @@
 
 ## Downloads
 
-For installable builds, use the [GitHub Releases page](https://github.com/Yyot/Finder/releases) and choose the asset marked `26.3` and download the individual Fabric JAR asset. Do not use the temporary GitHub Actions artifact ZIP as the normal player download. Each release includes `SHA256SUMS` so the downloaded JAR can be checked for integrity.
+For the verified Fabric 26.3 build, open the [successful GitHub Actions run](https://github.com/Yyot/Finder/actions/runs/50972906263) and download its `Artifacts` ZIP; the ZIP contains the built Fabric JAR. A tagged or manually published GitHub Release will provide the individual JAR and `SHA256SUMS` manifest.
 
 ## Overview
 
