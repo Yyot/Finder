@@ -169,8 +169,8 @@ public class colorPicker extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) {
-        super.extractRenderState(context);
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(context, mouseX, mouseY, delta);
 
         if (color != null && color[0] != null && color[1] != null && color[2] != null && color[3] != null) {
             int r = ((Number) color[0]).intValue();
