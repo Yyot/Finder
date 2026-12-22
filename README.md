@@ -1,6 +1,6 @@
 > **Unofficial modified build (1.3.2.nc).** Based on Block Finder (No Cheats) by echen0719, licensed CC BY-NC-SA 4.0.
 > Changes: added entity tracking (Entities button in the menu), and fixed the "Can't use a closed render pass" crash on 26.4
-> by drawing in `AFTER_RENDER_PASS` with its own render pass. Multiplayer is off by default: create an empty `blockfinder/allow_multiplayer.txt` in the game folder to enable it (only on servers that allow it).
+> by drawing in `AFTER_RENDER_PASS` with its own render pass. Entity Finder is available on multiplayer servers by default and only tracks entities already loaded by the client. Block scanning remains disabled in multiplayer by default; create an empty `blockfinder/allow_multiplayer.txt` in the game folder to enable block scanning only on servers where you have permission.
 > Original: https://github.com/echen0719/block-finder
 
 ## Overview
@@ -36,7 +36,7 @@ Make sure to install Fabric API valid for the Fabric mod.
 *   Updates results when blocks are broken/placed.
 *   Has a live HUD giving counts of found blocks.
 *   Saves and loads configurations through JSON.
-*   Works in both singleplayer and multiplayer (except .nc versions for Modrinth).
+*   Entity tracking works in multiplayer using client-loaded entities; block scanning requires explicit opt-in on multiplayer servers.
 *   Works with Iris shaders (report issues as needed).
 
 **Note to player:** 
