@@ -3,6 +3,10 @@
 > by drawing in `AFTER_RENDER_PASS` with its own render pass. Entity Finder is available on multiplayer servers by default and only tracks entities already loaded by the client. Block scanning remains disabled in multiplayer by default; create an empty `blockfinder/allow_multiplayer.txt` in the game folder to enable block scanning only on servers where you have permission.
 > Original: https://github.com/echen0719/block-finder
 
+## Downloads
+
+For installable builds, use the [GitHub Releases page](https://github.com/Yyot/Finder/releases) and download the individual Fabric JAR asset. Do not use the temporary GitHub Actions artifact ZIP as the normal player download. Each release includes `SHA256SUMS` so the downloaded JAR can be checked for integrity.
+
 ## Overview
 
 Block Locator (Finder) is a Minecraft mod that lets you quickly find blocks in both singleplayer or multiplayer worlds. It comes with a custom menu that is easy to use and has many features to help you find what you need.
