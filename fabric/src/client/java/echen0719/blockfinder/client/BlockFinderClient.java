@@ -31,6 +31,16 @@ import echen0719.blockfinder.screens.entityScreen;
 import echen0719.blockfinder.screens.blockConfig;
 
 public class BlockFinderClient implements ClientModInitializer {
+    private static boolean isMultiplayerBuild() {
+        java.util.Properties properties = new java.util.Properties();
+        try (java.io.InputStream input = BlockFinderClient.class.getResourceAsStream("/blockfinder-build.properties")) {
+            if (input == null) return false;
+            properties.load(input);
+            return Boolean.parseBoolean(properties.getProperty("multiplayerBlockScanning", "false"));
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException("Unable to read Finder build configuration", exception);
+        }
+    }
 	public static boolean disabled = false;
 
 	public static menuScreen mainScreen;
@@ -63,7 +73,7 @@ public class BlockFinderClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             EntityScanner.clearAll();
             // multiplayer only works if you create blockfinder/allow_multiplayer.txt yourself (off by default)
-            boolean multiplayerAllowed = BuildConfig.MULTIPLAYER_BLOCK_SCANNING || new File(client.gameDirectory, "blockfinder/allow_multiplayer.txt").exists();
+            boolean multiplayerAllowed = isMultiplayerBuild() || new File(client.gameDirectory, "blockfinder/allow_multiplayer.txt").exists();
             disabled = !client.hasSingleplayerServer() && !multiplayerAllowed;
             if (!disabled) {
                 if (!client.hasSingleplayerServer() && client.player != null && BuildConfig.MULTIPLAYER_BLOCK_SCANNING) {
