@@ -10,6 +10,8 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 // static? I don't really know why, gotta learn it ig
 import static org.lwjgl.system.MemoryUtil.memGetAddress;
@@ -33,10 +35,11 @@ import net.minecraft.resources.Identifier;
 
 import echen0719.blockfinder.client.BlockDrawer;
 import echen0719.blockfinder.client.BlockFinderClient;
+import echen0719.blockfinder.client.EntityScanner;
 import echen0719.blockfinder.client.BlockScanner;
-import echen0719.blockfinder.client.ClientHooks;
-import echen0719.blockfinder.client.EntityScanner; // to support fabric/neoforge
+import echen0719.blockfinder.client.ClientHooks; // to support fabric/neoforge
 import echen0719.blockfinder.screens.searchableDropdown;
+import echen0719.blockfinder.screens.entityScreen;
 import echen0719.blockfinder.utils.guiUtils;
 import echen0719.blockfinder.utils.colorUtils;
 
@@ -62,9 +65,12 @@ public class menuScreen extends Screen {
     private static int darkTranslucentGray = 0xAA202020;
     private static int midGray = 0xAA303030;
     private static int black = 0xFF000000;
+    private static int green = 0x55FF55;
+    private static int red = 0xFF5555;
 
     // pool values
     public static final java.util.List<blockConfig> activePool = new java.util.ArrayList<>();
+    private final Map<blockConfig, Button> blockRenderToggles = new HashMap<>();
     private static blockConfig selectedConfig = null;
 
     public menuScreen() {
@@ -170,7 +176,7 @@ public class menuScreen extends Screen {
     public void createButtons() {
         submitButton = guiUtils.createButton(this, "Submit", this.width / 2 - 160, this.height - 40, 100, 20, button -> {
             if (activePool.isEmpty()) {
-                if (!EntityScanner.activeSearches.isEmpty()) { // entities only: they update live, nothing to scan
+                if (!EntityScanner.activeSearches.isEmpty()) {
                     HUDInfo.errorMessage = null;
                     onClose();
                     ClientHooks.showHUD();
@@ -178,8 +184,8 @@ public class menuScreen extends Screen {
                 return;
             }
 
-            // The menu remains available on multiplayer servers, but block scanning
-            // is still opt-in. Entity searches are handled separately and remain usable.
+            // Keep the original Block Finder menu available on multiplayer.
+            // Entity tracking is independent; block scans remain opt-in.
             if (BlockFinderClient.disabled) {
                 HUDInfo.errorMessage = "Block scanning is disabled on this multiplayer server. Use Add Entities to track loaded entities.";
                 ClientHooks.showHUD();
@@ -211,6 +217,12 @@ public class menuScreen extends Screen {
         clearButton = guiUtils.createButton(this, "Clear All", this.width / 2 + 60, this.height - 40, 100, 20, button -> {
             activePool.clear();
             EntityScanner.clearAll();
+
+            for (Button renderButton : blockRenderToggles.values()) {
+                this.removeWidget(renderButton);
+            }
+
+            blockRenderToggles.clear();
             selectedConfig = null;
             BlockDrawer.clear();
             
@@ -281,7 +293,7 @@ public class menuScreen extends Screen {
         this.addRenderableWidget(loadButton);
         this.addRenderableWidget(saveButton);
 
-        // opens the entity finder (added extension)
+        // Entity Finder is an additional screen; the original Block Finder stays primary.
         this.addRenderableWidget(guiUtils.createButton(this, "Add Entities", this.width / 2 - 50, this.height - 40, 100, 20, button -> {
             Minecraft.getInstance().setScreenAndShow(new entityScreen(this));
         }));
@@ -414,13 +426,19 @@ public class menuScreen extends Screen {
             int currentY = startY + 20;
             int maxWidth = this.width - 10;
 
+            for (Button renderButton : blockRenderToggles.values()) {
+                if (x >= renderButton.getX() && x <= renderButton.getX() + renderButton.getWidth() && y >= renderButton.getY() && y <= renderButton.getY() + renderButton.getHeight()) {
+                    return super.mouseClicked(event, isDoubleClick);
+                }
+            }
+
             for (int i = 0; i < activePool.size(); i++) {
                 blockConfig config = activePool.get(i);
                 String name = config.block.getName().getString();
                 int textWidth = this.font.width(name);
                 int closeWidth = this.font.width("x");
-
-                int itemWidth = 24 + textWidth + 24 + closeWidth + 4;
+                int toggleTextWidth = Math.max(this.font.width("✔"), this.font.width("❌"));
+                int itemWidth = 24 + textWidth + 24 + toggleTextWidth + 10 + closeWidth + 4;
 
                 if (currentX + itemWidth > maxWidth) {
                     currentX = startX;
@@ -431,17 +449,24 @@ public class menuScreen extends Screen {
 
                 if (x >= currentX && x <= currentX + itemWidth && y >= currentY && y <= currentY + itemHeight) {
                     int colorX = currentX + 24 + textWidth + 6;
-                    int closeX = colorX + 18;
+                    int renderToggleX = colorX + 16;
+                    int closeX = renderToggleX + toggleTextWidth + 10;
 
                     // slight bigger than close 'x' itself
                     if (x >= closeX - 2 && x <= closeX + closeWidth + 2) {
                         activePool.remove(i);
+
+                        Button renderButton = blockRenderToggles.remove(config);
+                        if (renderButton != null) {
+                            this.removeWidget(renderButton);
+                        }
 
                         if (selectedConfig == config) {
                             selectedConfig = null;
                         }
 
                         BlockScanner.remove(config.block);
+
                         return true;
                     }
 
@@ -473,7 +498,7 @@ public class menuScreen extends Screen {
                 currentX += itemWidth + horizontalPadding;
             }
 
-            // entity searches are listed after the blocks
+            // Entity searches share the active-finder list, but have no block scan fields.
             for (var entry : new ArrayList<>(EntityScanner.activeSearches.entrySet())) {
                 EntityScanner.EntitySearch search = entry.getValue();
                 String name = EntityScanner.describe(search);
@@ -485,25 +510,21 @@ public class menuScreen extends Screen {
                     currentX = startX;
                     currentY += rowHeight;
                 }
-
                 if (currentY + itemHeight > this.height - 40) break;
 
                 if (x >= currentX && x <= currentX + itemWidth && y >= currentY && y <= currentY + itemHeight) {
                     int colorX = currentX + 24 + textWidth + 6;
                     int closeX = colorX + 18;
-
                     if (x >= closeX - 2 && x <= closeX + closeWidth + 2) {
                         EntityScanner.removeSearch(entry.getKey());
                         return true;
                     }
-
                     if (x >= colorX && x <= colorX + 12 && y >= currentY + 4 && y <= currentY + 16) {
                         Minecraft.getInstance().setScreenAndShow(new colorPicker(this, search.color));
                         return true;
                     }
                     return true;
                 }
-
                 currentX += itemWidth + horizontalPadding;
             }
         }
@@ -538,7 +559,8 @@ public class menuScreen extends Screen {
 
             int textWidth = this.font.width(name);
             int closeWidth = this.font.width("x");
-            int itemWidth = 24 + textWidth + 24 + closeWidth + 4;
+            int toggleTextWidth = Math.max(this.font.width("✔"), this.font.width("❌"));
+            int itemWidth = 24 + textWidth + 24 + toggleTextWidth + 10 + closeWidth + 4;
 
             if (currentX + itemWidth > maxWidth) {
                 currentX = startX;
@@ -560,38 +582,46 @@ public class menuScreen extends Screen {
             int colorX = currentX + 24 + textWidth + 6; // auto calc based on length of name
             context.fill(colorX, currentY + 6, colorX + 12, currentY + 18, colorUtils.arrayToInt(config.color));
 
-            int closeX = colorX + 18;
+            int renderToggleX = colorX + 16;
+            Button renderToggle = blockRenderToggles.get(config);
+            if (renderToggle == null) {
+                renderToggle = guiUtils.createButton(this, "", renderToggleX, currentY + 4, toggleTextWidth + 6, 16, button -> {
+                    config.renderEnabled = !config.renderEnabled;
+                    button.setMessage(Component.literal(config.renderEnabled ? "✔" : "❌").withStyle(style -> style.withColor(config.renderEnabled ? green : red)));
+                });
+
+                this.addRenderableWidget(renderToggle);
+                renderToggle.setMessage(Component.literal(config.renderEnabled ? "✔" : "❌").withStyle(style -> style.withColor(config.renderEnabled ? green : red)));
+                blockRenderToggles.put(config, renderToggle);
+            }
+
+            // update position every frame in case of updates
+            renderToggle.setX(renderToggleX);
+            renderToggle.setY(currentY + 4);
+
+            int closeX = renderToggleX + toggleTextWidth + 10;
             context.text(this.font, "x", closeX, currentY + (itemHeight - 8) / 2, 0xFFFF5555);
 
             currentX += itemWidth + horizontalPadding;
         }
 
-        // entity searches, drawn like the block chips
         for (EntityScanner.EntitySearch search : EntityScanner.activeSearches.values()) {
             String name = EntityScanner.describe(search);
-
             int textWidth = this.font.width(name);
-            int closeWidth = this.font.width("x");
-            int itemWidth = 24 + textWidth + 24 + closeWidth + 4;
-
+            int itemWidth = 24 + textWidth + 24 + this.font.width("x") + 4;
             if (currentX + itemWidth > maxWidth) {
                 currentX = startX;
                 currentY += rowHeight;
             }
-
             if (currentY + itemHeight > this.height - 40) break;
 
             context.fill(currentX, currentY, currentX + itemWidth, currentY + itemHeight, darkGray);
-
-            context.text(this.font, "E", currentX + 9, currentY + (itemHeight - 8) / 2, 0xFFAAAAAA); // E = entity
+            context.fill(currentX + 6, currentY + 6, currentX + 18, currentY + 18, colorUtils.arrayToInt(search.color));
             context.text(this.font, name, currentX + 24, currentY + (itemHeight - 8) / 2, white);
-
             int colorX = currentX + 24 + textWidth + 6;
             context.fill(colorX, currentY + 6, colorX + 12, currentY + 18, colorUtils.arrayToInt(search.color));
-
             int closeX = colorX + 18;
             context.text(this.font, "x", closeX, currentY + (itemHeight - 8) / 2, 0xFFFF5555);
-
             currentX += itemWidth + horizontalPadding;
         }
     }
@@ -626,6 +656,7 @@ public class menuScreen extends Screen {
     public void init() {
         super.init();
         this.clearWidgets();
+        blockRenderToggles.clear();
 
         createInputs();
         createButtons();
@@ -647,7 +678,6 @@ public class menuScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-
         context.centeredText(this.font, Component.literal("Block Finder"), this.width / 2, 10, white);
 
         renderActivePool(context, mouseX, mouseY);
@@ -664,18 +694,14 @@ public class menuScreen extends Screen {
 
         boolean usingSubmenu = selectedConfig != null;
 
-        if (usingSubmenu) {
-            renderSubmenuBackground(context);
-        }
-
         radiusSizeBox.setVisible(usingSubmenu); // seen in submenu
         minYBox.setVisible(usingSubmenu);
         maxYBox.setVisible(usingSubmenu);
-
+        
         if (drawLinesCheckbox != null) {
             drawLinesCheckbox.visible = usingSubmenu;
         }
-
+        
         // these are hidden when submenu opens
         if (submitButton != null) {
             submitButton.visible = !usingSubmenu;
@@ -685,13 +711,26 @@ public class menuScreen extends Screen {
         }
 
         renderSubmenu(context);
-
-        if (blockDropdown != null) {
-            blockDropdown.extractWidgetRenderState(context, mouseX, mouseY, delta);
-        }
-
         blockDropdown.handleMouseDrag(mouseY);
 
         super.extractRenderState(context, mouseX, mouseY, delta);
+
+        if (usingSubmenu) {
+            context.nextStratum();
+            renderSubmenuBackground(context);
+
+            context.nextStratum(); // z-index
+            radiusSizeBox.extractRenderState(context, mouseX, mouseY, delta);
+            minYBox.extractRenderState(context, mouseX, mouseY, delta);
+            maxYBox.extractRenderState(context, mouseX, mouseY, delta);
+            drawLinesCheckbox.extractRenderState(context, mouseX, mouseY, delta);
+            renderSubmenu(context);
+        }
+
+        if (blockDropdown != null) {
+            context.nextStratum();
+            blockDropdown.extractWidgetRenderState(context, mouseX, mouseY, delta);
+            blockDropdown.getSearchBox().extractRenderState(context, mouseX, mouseY, delta); // on top
+        }
     }
 }
