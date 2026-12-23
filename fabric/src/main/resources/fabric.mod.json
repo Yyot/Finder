@@ -3,7 +3,7 @@
 	"id": "block_finder",
 	"version": "${version}",
 	"name": "Block Finder",
-	"description": "Fabric 26.4.1 build. Find blocks and entities; includes the unofficial Entity Finder extension. Based on Block Finder by echen0719 (CC BY-NC-SA 4.0).",
+	"description": "Fabric 26.4.1 CurseForge multiplayer build. Find blocks and entities; multiplayer block scanning is enabled by default for servers where permitted. Based on Block Finder by echen0719 (CC BY-NC-SA 4.0).",
 	"authors": [
 		"echen0719"
 	],
