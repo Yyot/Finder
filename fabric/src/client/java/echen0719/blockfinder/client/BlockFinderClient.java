@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -13,7 +12,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.io.File;
-import java.net.URI;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -61,32 +59,12 @@ public class BlockFinderClient implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             EntityScanner.clearAll();
-            // multiplayer only works if you create blockfinder/allow_multiplayer.txt yourself (off by default)
-            boolean multiplayerAllowed = new File(client.gameDirectory, "blockfinder/allow_multiplayer.txt").exists();
-            disabled = !client.hasSingleplayerServer() && !multiplayerAllowed;
-            if (!disabled) {
-                if (!client.hasSingleplayerServer() && client.player != null) {
-                    client.player.sendSystemMessage(Component.literal("Block Finder: multiplayer mode is ON (allow_multiplayer.txt found). Only use it on servers that allow it."));
-                }
-                return;
-            }
-
-            // so ugly but whatever
-            if (client.player != null) {
-                client.player.sendSystemMessage(Component.literal("Block Finder is disabled on multiplayer servers. If this is your own server, create an empty file named allow_multiplayer.txt in the blockfinder folder (inside your game folder) and rejoin. \n"));
-                client.player.sendSystemMessage(Component.literal("Cheats: \n").append(Component.literal("https://www.curseforge.com/minecraft/mc-mods/block-locator/files/all").
-                    withStyle(style ->
-                        style.withColor(net.minecraft.ChatFormatting.BLUE).
-                        withUnderlined(true).
-                        withClickEvent(new ClickEvent.OpenUrl(URI.create("https://www.curseforge.com/minecraft/mc-mods/block-locator/files/all"))
-                    ))
-                ));
-                client.player.sendSystemMessage(Component.literal("No Cheats: \n").append(Component.literal("https://www.modrinth.com/mod/block-finder/versions").
-                    withStyle(style ->
-                        style.withColor(net.minecraft.ChatFormatting.BLUE).
-                        withUnderlined(true).
-                        withClickEvent(new ClickEvent.OpenUrl(URI.create("https://modrinth.com/mod/block-finder/versions"))
-                    ))
+            // CurseForge multiplayer distribution: block scanning is enabled by default.
+            // Only use this on servers where client-side scanning is permitted.
+            disabled = false;
+            if (!client.hasSingleplayerServer() && client.player != null) {
+                client.player.sendSystemMessage(Component.literal(
+                    "Block Finder: multiplayer block scanning is enabled in this CurseForge build. Only use it on servers that allow it."
                 ));
             }
         });
