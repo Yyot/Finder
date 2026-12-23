@@ -3,7 +3,7 @@
 	"id": "block_finder",
 	"version": "${version}",
 	"name": "Block Finder",
-	"description": "Find blocks and nearby loaded entities. Entity Finder works on multiplayer servers; block scanning remains opt-in there. Unofficial modified build also fixes the closed render pass crash on 26.4. Based on Block Finder by echen0719 (CC BY-NC-SA 4.0).",
+	"description": "Find blocks and nearby loaded entities, including multiplayer block scanning for servers where permitted. CurseForge multiplayer distribution. Based on Block Finder by echen0719 (CC BY-NC-SA 4.0).",
 	"authors": [
 		"echen0719"
 	],
