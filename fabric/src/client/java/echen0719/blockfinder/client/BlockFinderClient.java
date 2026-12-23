@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -13,7 +12,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.io.File;
-import java.net.URI;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -62,32 +60,13 @@ public class BlockFinderClient implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             EntityScanner.clearAll();
-            // multiplayer only works if you create blockfinder/allow_multiplayer.txt yourself (off by default)
-            boolean multiplayerAllowed = new File(client.gameDirectory, "blockfinder/allow_multiplayer.txt").exists();
-            disabled = !client.hasSingleplayerServer() && !multiplayerAllowed;
-            if (!disabled) {
-                if (!client.hasSingleplayerServer() && client.player != null) {
-                    client.player.sendSystemMessage(Component.literal("Block Finder: multiplayer mode is ON (allow_multiplayer.txt found). Only use it on servers that allow it."));
-                }
-                return;
-            }
 
-            // so ugly but whatever
-            if (client.player != null) {
-                client.player.sendSystemMessage(Component.literal("Block scanning is disabled on multiplayer by default. Entity Finder remains available: press V to track nearby entities already loaded by your client. If this is your own server and you want to enable block scanning too, create an empty file named allow_multiplayer.txt in the blockfinder folder and rejoin. \n"));
-                client.player.sendSystemMessage(Component.literal("Cheats: \n").append(Component.literal("https://www.curseforge.com/minecraft/mc-mods/block-locator/files/all").
-                    withStyle(style ->
-                        style.withColor(net.minecraft.ChatFormatting.BLUE).
-                        withUnderlined(true).
-                        withClickEvent(new ClickEvent.OpenUrl(URI.create("https://www.curseforge.com/minecraft/mc-mods/block-locator/files/all"))
-                    ))
-                ));
-                client.player.sendSystemMessage(Component.literal("No Cheats: \n").append(Component.literal("https://www.modrinth.com/mod/block-finder/versions").
-                    withStyle(style ->
-                        style.withColor(net.minecraft.ChatFormatting.BLUE).
-                        withUnderlined(true).
-                        withClickEvent(new ClickEvent.OpenUrl(URI.create("https://modrinth.com/mod/block-finder/versions"))
-                    ))
+            // This CurseForge distribution intentionally enables client-side block scanning
+            // in multiplayer. Only use it on servers where this is permitted.
+            disabled = false;
+            if (!client.hasSingleplayerServer() && client.player != null) {
+                client.player.sendSystemMessage(Component.literal(
+                    "Block Finder: multiplayer block scanning is enabled in this CurseForge build. Only use it on servers that allow it."
                 ));
             }
         });
@@ -95,7 +74,7 @@ public class BlockFinderClient implements ClientModInitializer {
 		// runs every tick or 20x/s
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // Entity Finder only inspects entities already loaded by the client.
-            // Keep it available in multiplayer while block scanning remains opt-in.
+            // Entity tracking remains client-side; this distribution also enables block scanning in multiplayer.
             EntityScanner.tick();
 
             while (scanKey.consumeClick()) {
@@ -146,7 +125,7 @@ public class BlockFinderClient implements ClientModInitializer {
 
 			if (client.level == null || client.player == null) return;
 
-            // Block scanning is still gated on multiplayer; entity rendering is not.
+            // Block scanning and entity rendering are enabled for this multiplayer distribution.
 			if (!disabled && BlockScanner.foundBlocks != null) {
 				int renderDistance = client.options.getEffectiveRenderDistance();
 
